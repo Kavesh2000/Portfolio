@@ -1,0 +1,71 @@
+
+body {
+  margin: 0;
+  font-family: 'Roboto', 'Helvetica', 'Arial', sans-serif;
+  background: linear-gradient(135deg, #f4f6f8 0%, #e3e9f1 100%);
+  color: #222;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+
+#root {
+  min-height: 100vh;
+}
+
+
+.MuiAppBar-root {
+  background: linear-gradient(90deg, #003366 60%, #00bfae 100%);
+  box-shadow: 0 2px 12px 0 rgba(0,0,0,0.08);
+}
+
+
+.MuiDrawer-paper {
+  background: #fff;
+  border-top-right-radius: 16px;
+  border-bottom-right-radius: 16px;
+  box-shadow: 2px 0 12px 0 rgba(0,0,0,0.04);
+}
+
+
+@media (max-width: 600px) {
+  .MuiToolbar-root {
+    min-height: 56px;
+  }
+}
+
+/* Card enhancements */
+.MuiCard-root {
+  border-radius: 16px !important;
+  box-shadow: 0 2px 16px 0 rgba(0,0,0,0.06) !important;
+  transition: box-shadow 0.2s;
+}
+.MuiCard-root:hover {
+  box-shadow: 0 6px 32px 0 rgba(0,191,174,0.12) !important;
+}
+
+/* Button enhancements */
+.MuiButton-root {
+  border-radius: 24px !important;
+  text-transform: none !important;
+  font-weight: 600 !important;
+  transition: background 0.2s;
+}
+
+/* List item hover effect */
+.MuiListItemButton-root:hover {
+  background: #f0f7fa !important;
+}
+
+/* Typography tweaks */
+h4, .MuiTypography-h4 {
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+}
+h6, .MuiTypography-h6 {
+  font-weight: 600 !important;
+}
+.MuiTypography-subtitle1 {
+  color: #555 !important;
+}

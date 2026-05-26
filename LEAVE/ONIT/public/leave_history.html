@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leave History</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Leave App</h1>
+      <nav id="navLinks"></nav>
+    </aside>
+
+    <main class="content">
+      <div class="top-bar">
+        <div></div>
+        <div class="user-info" id="userInfo"></div>
+      </div>
+      <div class="container">
+        <div class="card">
+          <table class="table" id="historyTable">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>Period</th>
+                <th>Status</th>
+                <th>HR</th>
+                <th>HOD</th>
+                <th>Admin</th>
+                <th>Attachment</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    function buildNav(role) {
+      const nav = document.getElementById('navLinks');
+      const addLink = (href, label) => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.textContent = label;
+        nav.appendChild(a);
+      };
+
+      if (role === 'Admin') {
+        addLink('/admin_dashboard.html', 'Dashboard');
+        addLink('/manage_employees.html', 'Manage Employees');
+        addLink('/leave_requests.html', 'Leave Requests');
+        addLink('/leave_balances.html', 'Leave Balances');
+        addLink('/invalid_leaves.html', 'Invalid Leaves');
+      }
+      if (role === 'HR') {
+        addLink('/hr_dashboard.html', 'Dashboard');
+        addLink('/hr_leave_requests.html', 'Leave Requests');
+      }
+      if (role === 'HOD') {
+        addLink('/hod_dashboard.html', 'Dashboard');
+        addLink('/hod_leave_requests.html', 'Leave Requests');
+      }
+      if (role === 'Employee') {
+        addLink('/employee_dashboard.html', 'Dashboard');
+        addLink('/apply_leave.html', 'Apply for Leave');
+      }
+
+      const logout = document.createElement('a');
+      logout.href = '#';
+      logout.id = 'logoutBtn';
+      logout.textContent = 'Logout';
+      nav.appendChild(logout);
+    }
+
+    function getRejectionDetails(leave) {
+      if (leave.status !== 'Rejected') return '';
+      let details = '';
+      if (leave.hr_status === 'Rejected' && leave.hr_comment) {
+        details += `Rejected by HR: ${leave.hr_comment}`;
+      }
+      if (leave.hod_status === 'Rejected' && leave.hod_comment) {
+        if (details) details += '<br>';
+        details += `Rejected by HOD: ${leave.hod_comment}`;
+      }
+      if (leave.admin_status === 'Rejected' && leave.admin_comment) {
+        if (details) details += '<br>';
+        details += `Rejected by Admin: ${leave.admin_comment}`;
+      }
+      return details;
+    }
+
+    function statusBadge(status) {
+      if (!status) return '';
+      const css = `status-${String(status).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      return `<span class="status-badge ${css}">${status}</span>`;
+    }
+
+    async function init() {
+      const user = await requireLogin('/login.html');
+
+      buildNav(user.role);
+
+      document.getElementById('userInfo').innerHTML = `Logged in as <strong>${user.name}</strong>`;
+
+      document.getElementById('logoutBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        api.logout();
+      });
+
+      let apiUrl = '/api/admin/leave-requests';
+      if (user.role === 'HR') apiUrl = '/api/hr/leave-requests';
+      if (user.role === 'HOD') apiUrl = '/api/hod/leave-requests';
+      if (user.role === 'Employee') apiUrl = '/api/employee/leave-history';
+
+      const tbody = document.querySelector('#historyTable tbody');
+      const { leaves } = await api.jsonFetch(apiUrl);
+      tbody.innerHTML = '';
+      leaves.forEach((leave) => {
+        const tr = document.createElement('tr');
+        const start = formatDate(leave.start_date);
+        const end = formatDate(leave.end_date);
+        tr.innerHTML = `
+          <td>${leave.name}</td>
+          <td>${leave.leave_type}</td>
+          <td>${start} → ${end}</td>
+          <td>${statusBadge(leave.status)}</td>
+          <td>${statusBadge(leave.hr_status)}</td>
+          <td>${statusBadge(leave.hod_status)}</td>
+          <td>${statusBadge(leave.admin_status)}</td>
+          <td>${leave.attachment ? `<a href="/uploads/${leave.attachment}" target="_blank">Download</a>` : '—'}</td>
+          <td>${getRejectionDetails(leave)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    init().catch((err) => console.error(err));
+  </script>
+</body>
+</html>

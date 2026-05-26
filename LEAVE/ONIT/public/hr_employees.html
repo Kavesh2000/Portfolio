@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR - Employees</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Leave App</h1>
+      <nav>
+        <a href="/hr_dashboard.html">Dashboard</a>
+        <a href="/hr_leave_requests.html">Leave Requests</a>
+        <a href="/hr_employees.html">Employees</a>
+        <a href="/hr_leave_balances.html">Leave Balances</a>
+        <a href="#" id="logoutBtn">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="top-bar">
+        <div></div>
+        <div class="user-info" id="userInfo"></div>
+      </div>
+      <div class="container">
+        <div class="card">
+          <h2>All Employees</h2>
+          <table class="table" id="employeesTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>National ID</th>
+                <th>Phone</th>
+                <th>Gender</th>
+                <th>Role</th>
+                <th>Department</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function init() {
+      const user = await requireLogin('/login.html');
+      if (user.role !== 'HR') {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      document.getElementById('userInfo').innerHTML = `Logged in as <strong>${user.name}</strong>`;
+
+      document.getElementById('logoutBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        api.logout();
+      });
+
+      const tbody = document.querySelector('#employeesTable tbody');
+      const { employees } = await api.jsonFetch('/api/hr/employees');
+      tbody.innerHTML = '';
+
+      employees.forEach((emp) => {
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-role', emp.role);
+        
+        const roleColor = {
+          'Admin': 'role-admin',
+          'HR': 'role-hr',
+          'HOD': 'role-hod',
+          'Employee': 'role-employee'
+        }[emp.role] || 'role-employee';
+        
+        const genderColor = {
+          'Male': 'gender-male',
+          'Female': 'gender-female',
+          'Other': 'gender-other'
+        }[emp.gender] || '';
+        
+        tr.innerHTML = `
+          <td>${emp.employee_id}</td>
+          <td><strong>${emp.name}</strong></td>
+          <td>${emp.email || ''}</td>
+          <td>${emp.national_id || ''}</td>
+          <td>${emp.phone || ''}</td>
+          <td>${emp.gender ? `<span class="gender-badge ${genderColor}">${emp.gender}</span>` : ''}</td>
+          <td><span class="role-badge ${roleColor}">${emp.role}</span></td>
+          <td>${emp.department || ''}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    init().catch((err) => console.error(err));
+  </script>
+</body>
+</html>

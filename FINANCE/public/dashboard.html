@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Expense Claim System</title>
+  <style>
+    body {
+      display: flex;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+    .sidebar {
+      width: 220px;
+      background: #1976d2;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      padding-top: 2rem;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.04);
+      min-height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 100;
+    }
+    .sidebar .sidebar-header {
+      text-align: center;
+      margin-bottom: 2rem;
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    .sidebar .sidebar-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .sidebar .sidebar-menu a, .sidebar .sidebar-menu button {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      color: #fff;
+      text-decoration: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 8px 0 0 8px;
+      font-size: 1.08rem;
+      transition: background 0.18s, color 0.18s;
+      position: relative;
+      background: none;
+      border: none;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+    }
+    .sidebar .sidebar-menu a.active, .sidebar .sidebar-menu a:hover, .sidebar .sidebar-menu button.active, .sidebar .sidebar-menu button:hover {
+      background: #1565c0;
+      color: #fff;
+    }
+    .sidebar .sidebar-menu svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .main-content {
+      margin-left: 220px;
+      width: 100%;
+      padding: 2rem 2rem 2rem 2rem;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f7fafc;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      padding: 1rem 2rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 2rem;
+    }
+    .header h1 {
+      margin: 0;
+      color: #4a5568;
+    }
+    .logout-btn {
+      background: #e53e3e;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .logout-btn:hover {
+      background: #c53030;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .section {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 2rem;
+    }
+    .section h2 {
+      margin-top: 0;
+      color: #2d3748;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 0.5rem;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      max-width: 420px;
+      margin: 0 auto;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      box-shadow: 0 2px 8px rgba(102,126,234,0.07);
+      border: 1px solid #e2e8f0;
+    }
+    .form-row {
+      display: flex;
+      gap: 1rem;
+    }
+    .form-row > div {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    label {
+      font-weight: 500;
+      color: #4a5568;
+      margin-bottom: 0.3rem;
+    }
+    input, select, textarea {
+      padding: 0.6rem 0.9rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+      transition: border 0.2s, box-shadow 0.2s;
+      margin-bottom: 0.1rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.13);
+    }
+    textarea {
+      min-height: 60px;
+      resize: vertical;
+    }
+    button[type="submit"] {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 0.9rem 2.2rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(102,126,234,0.07);
+      transition: background 0.2s, transform 0.2s;
+      margin-top: 0.5rem;
+      align-self: flex-end;
+    }
+    button[type="submit"]:hover {
+      background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+      transform: translateY(-2px) scale(1.03);
+    }
+    .claim-item {
+      border: 1px solid #e2e8f0;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .claim-item button {
+      margin-left: 1rem;
+    }
+    .alert {
+      padding: 1rem;
+      border-radius: 5px;
+      margin-bottom: 1rem;
+    }
+    .alert.success {
+      background: #c6f6d5;
+      color: #22543d;
+    }
+    .alert.error {
+      background: #fed7d7;
+      color: #742a2a;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="sidebar">
+    <div class="sidebar-header" id="sidebar-user">
+      <!-- User name will be set by JS -->
+    </div>
+    <div class="sidebar-menu" id="sidebar-menu">
+      <button id="menu-new-claim" style="display:none;align-items:center;gap:0.7rem;background:none;border:none;color:#fff;font-size:1rem;padding-left:2.5rem;">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Claim
+      </button>
+      <a href="#manage-claims" id="menu-manage-claims" style="display:none;">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 3v4"/><path d="M8 3v4"/></svg>
+        Manage Claims
+      </a>
+          <div id="manage-claims-section" class="section" style="display:none;">
+            <h2>Manage Claims</h2>
+            <div id="manage-claims-list"></div>
+          </div>
+      <a href="#claims-history" id="menu-claims-history">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+        Claims History
+      </a>
+      <a href="#logout" id="menu-logout" onclick="logout()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7"/><path d="M3 21V3a2 2 0 0 1 2-2h7"/></svg>
+        Logout
+      </a>
+    </div>
+  </nav>
+
+
+  <div class="main-content">
+    <div class="header">
+      <h1>Expense Claim System</h1>
+    </div>
+
+    <div id="alert" class="alert" style="display: none;"></div>
+
+    <!-- Admin Dashboard Summary -->
+    <div id="admin-summary" class="section" style="display:none;">
+      <h2>Dashboard Summary</h2>
+      <div style="display:flex;gap:2rem;flex-wrap:wrap;">
+        <div id="card-total-claims" class="summary-card"></div>
+        <div id="card-total-users" class="summary-card"></div>
+        <div id="card-total-disbursed" class="summary-card"></div>
+      </div>
+      <div id="admin-analytics" style="margin-top:2rem;"></div>
+    </div>
+
+    <!-- User Management (Admin) -->
+    <div id="admin-users" class="section" style="display:none;">
+      <h2>User Management</h2>
+      <form id="add-user-form" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <input type="text" id="new-username" placeholder="Email" required>
+        <input type="password" id="new-password" placeholder="Password" required>
+        <select id="new-role">
+          <option value="user">User</option>
+          <option value="finance_officer">Finance Officer</option>
+          <option value="chief_finance_officer">Chief Finance Officer</option>
+          <option value="teller">Teller</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button type="submit">Add User</button>
+      </form>
+      <table id="users-table" style="width:100%;margin-top:1rem;border-collapse:collapse;">
+        <thead><tr><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="user-section" class="section" style="display:none;">
+      <h2>Submit New Claim</h2>
+      <form id="claim-form">
+        <div>
+          <label for="name">Name:</label>
+          <input type="text" id="name" name="name" readonly required>
+        </div>
+        <div>
+          <label for="email">Email:</label>
+          <input type="email" id="email" name="email" readonly required>
+        </div>
+        <div>
+          <label for="expense-type">Expense Type:</label>
+          <select id="expense-type" name="expense_type" required>
+            <option value="">Select type</option>
+            <option value="Travel">Travel</option>
+            <option value="Meals">Meals</option>
+            <option value="Supplies">Supplies</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="description">Description:</label>
+          <textarea id="description" name="description" rows="3" required></textarea>
+        </div>
+        <div>
+          <label for="attachment">Attachment (optional):</label>
+          <input type="file" id="attachment" name="attachment" accept="image/*,application/pdf">
+        </div>
+        <div>
+          <label for="date">Date:</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+        <button type="submit">Submit Claim</button>
+      </form>
+    </div>
+
+    <div id="approver-section" class="section" style="display: none;">
+      <h2>Claims Awaiting Approval</h2>
+      <div id="claims-list"></div>
+    </div>
+
+    <div id="claims-history" class="section">
+      <h2>Your Claims History</h2>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <script>
+    let role;
+    async function loadDashboard() {
+      const userRes = await fetch('/user');
+      const user = await userRes.json();
+      role = user.role;
+      // Set user name in sidebar
+      document.getElementById('sidebar-user').textContent = user.name || user.username || 'User';
+
+      // Autofill name/email in claim form
+      document.getElementById('name').value = user.name || user.username || '';
+      document.getElementById('email').value = user.email || '';
+
+      // Show New Claim button only for users
+      if (role === 'user') {
+        document.getElementById('menu-new-claim').style.display = 'flex';
+        document.getElementById('menu-manage-claims').style.display = 'none';
+      } else if (role === 'finance_officer' || role === 'chief_finance_officer' || role === 'teller') {
+        document.getElementById('menu-new-claim').style.display = 'none';
+        document.getElementById('menu-manage-claims').style.display = '';
+      } else {
+        document.getElementById('menu-new-claim').style.display = 'none';
+        document.getElementById('menu-manage-claims').style.display = 'none';
+      }
+
+      const response = await fetch('/claims');
+      const claims = await response.json();
+
+      // Approval roles: show manage claims section
+      if (role === 'finance_officer' || role === 'chief_finance_officer' || role === 'teller') {
+        document.getElementById('manage-claims-section').style.display = '';
+        const manageList = document.getElementById('manage-claims-list');
+        manageList.innerHTML = '';
+        claims.forEach(claim => {
+          if (canApprove(claim.status, role)) {
+            const div = document.createElement('div');
+            div.className = 'claim-item';
+            div.innerHTML = `
+              <div>
+                let role;
+                async function loadDashboard() {
+                  const userRes = await fetch('/user');
+                  const user = await userRes.json();
+                  role = user.role;
+                  document.getElementById('sidebar-user').textContent = user.name || user.username || 'User';
+                  document.getElementById('name').value = user.name || user.username || '';
+                  document.getElementById('email').value = user.email || '';
+
+                  // Admin features
+                  if (role === 'admin') {
+                    document.getElementById('admin-summary').style.display = '';
+                    document.getElementById('admin-users').style.display = '';
+                    // Load stats
+                    fetch('/admin/stats').then(r=>r.json()).then(stats => {
+                      document.getElementById('card-total-claims').innerHTML = `<div style="font-size:2rem;font-weight:700;">${stats.statusCounts.reduce((a,b)=>a+b.count,0)}</div><div>Total Claims</div>`;
+                      document.getElementById('card-total-users').innerHTML = `<div style="font-size:2rem;font-weight:700;">${stats.totalUsers}</div><div>Total Users</div>`;
+                      document.getElementById('card-total-disbursed').innerHTML = `<div style="font-size:2rem;font-weight:700;">${stats.totalDisbursed}</div><div>Total Disbursed</div>`;
+                      // Analytics chart (simple bar)
+                      let chart = '<h3>Claims by Status</h3><div style="display:flex;gap:1rem;">';
+                      for (const s of stats.statusCounts) {
+                        chart += `<div style='background:#1976d2;color:#fff;padding:1rem 2rem;border-radius:8px;min-width:120px;text-align:center;'><div style='font-size:1.5rem;'>${s.count}</div><div>${s.status}</div></div>`;
+                      }
+                      chart += '</div>';
+                      document.getElementById('admin-analytics').innerHTML = chart;
+                    });
+                    // Load users
+                    fetch('/admin/users').then(r=>r.json()).then(users => {
+                      const tbody = document.querySelector('#users-table tbody');
+                      tbody.innerHTML = '';
+                      users.forEach(u => {
+                        tbody.innerHTML += `<tr><td>${u.username}</td><td><select data-id="${u.id}" class="role-select"><option value="user" ${u.role==='user'?'selected':''}>User</option><option value="finance_officer" ${u.role==='finance_officer'?'selected':''}>Finance Officer</option><option value="chief_finance_officer" ${u.role==='chief_finance_officer'?'selected':''}>Chief Finance Officer</option><option value="teller" ${u.role==='teller'?'selected':''}>Teller</option><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option></select></td><td><button onclick="deleteUser(${u.id})">Delete</button></td></tr>`;
+                      });
+                      // Role change
+                      document.querySelectorAll('.role-select').forEach(sel => {
+                        sel.onchange = function() {
+                          fetch(`/admin/users/${this.dataset.id}/role`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:this.value})}).then(()=>loadDashboard());
+                        };
+                      });
+                    });
+                    // Add user
+                    document.getElementById('add-user-form').onsubmit = function(e) {
+                      e.preventDefault();
+                      fetch('/admin/users', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('new-username').value,password:document.getElementById('new-password').value,role:document.getElementById('new-role').value})}).then(()=>{loadDashboard();this.reset();});
+                    };
+                    window.deleteUser = function(id) {
+                      fetch(`/admin/users/${id}`, {method:'DELETE'}).then(()=>loadDashboard());
+                    };
+                  } else {
+                    document.getElementById('admin-summary').style.display = 'none';
+                    document.getElementById('admin-users').style.display = 'none';
+                  }
+
+                  // Show New Claim button only for users
+                  if (role === 'user') {
+                    document.getElementById('menu-new-claim').style.display = 'flex';
+                    document.getElementById('menu-manage-claims').style.display = 'none';
+                  } else if (role === 'finance_officer' || role === 'chief_finance_officer' || role === 'teller') {
+                    document.getElementById('menu-new-claim').style.display = 'none';
+                    document.getElementById('menu-manage-claims').style.display = '';
+                  } else {
+                    document.getElementById('menu-new-claim').style.display = 'none';
+                    document.getElementById('menu-manage-claims').style.display = 'none';
+                  }
+
+                  const response = await fetch('/claims');
+                  const claims = await response.json();
+
+                  // Approval roles: show manage claims section
+                  if (role === 'finance_officer' || role === 'chief_finance_officer' || role === 'teller') {
+                    document.getElementById('manage-claims-section').style.display = '';
+                    const manageList = document.getElementById('manage-claims-list');
+                    manageList.innerHTML = '';
+                    claims.forEach(claim => {
+                      if (canApprove(claim.status, role)) {
+                        const div = document.createElement('div');
+                        div.className = 'claim-item';
+                        div.innerHTML = `
+                          <div>
+                            <strong>Claim #${claim.id}</strong><br>
+                            Name: ${claim.name || ''}<br>
+                            Email: ${claim.email || ''}<br>
+                            Type: ${claim.expense_type || ''}<br>
+                            Description: ${claim.description}<br>
+                            Status: ${claim.status}<br>
+                            Date: ${claim.date ? new Date(claim.date).toLocaleDateString() : ''}<br>
+                            Submitted: ${new Date(claim.submitted_at).toLocaleDateString()}
+                          </div>
+                          <button onclick="approve(${claim.id})">Approve</button>
+                          <button onclick="reject(${claim.id})" style="background:#e53e3e;margin-left:0.5rem;">Reject</button>
+                        `;
+                        manageList.appendChild(div);
+                      }
+                    });
+                    document.getElementById('user-section').style.display = 'none';
+                    document.getElementById('approver-section').style.display = 'none';
+                    document.getElementById('claims-history').style.display = 'none';
+                  } else if (role === 'user') {
+                    document.getElementById('manage-claims-section').style.display = 'none';
+                    document.getElementById('approver-section').style.display = 'none';
+                  } else {
+                    document.getElementById('manage-claims-section').style.display = 'none';
+                  }
+
+                  // Show history
+                  const history = document.getElementById('history-list');
+                  history.innerHTML = '';
+                  claims.forEach(claim => {
+                    const div = document.createElement('div');
+                    div.className = 'claim-item';
+                    div.innerHTML = `
+                      <div>
+                        <strong>Claim #${claim.id}</strong><br>
+                        Description: ${claim.description}<br>
+                        Status: ${claim.status}<br>
+                        Submitted: ${new Date(claim.submitted_at).toLocaleDateString()}
+                      </div>
+                    `;
+                    history.appendChild(div);
+                  });
+
+                  document.getElementById('menu-new-claim').onclick = function() {
+                    document.getElementById('user-section').style.display = '';
+                    document.getElementById('manage-claims-section').style.display = 'none';
+                    document.getElementById('approver-section').style.display = 'none';
+                    document.getElementById('claims-history').style.display = 'none';
+                    document.querySelectorAll('.sidebar-menu a, .sidebar-menu button').forEach(el => el.classList.remove('active'));
+                    document.getElementById('menu-new-claim').classList.add('active');
+                  };
+                  document.getElementById('menu-manage-claims').onclick = function() {
+                    document.getElementById('manage-claims-section').style.display = '';
+                    document.getElementById('user-section').style.display = 'none';
+                    document.getElementById('approver-section').style.display = 'none';
+                    document.getElementById('claims-history').style.display = 'none';
+                    document.querySelectorAll('.sidebar-menu a, .sidebar-menu button').forEach(el => el.classList.remove('active'));
+                    document.getElementById('menu-manage-claims').classList.add('active');
+                  };
+                }
+
+    function logout() {
+      fetch('/logout', {method:'POST'}).then(() => location.href='/login');
+    }
+
+    function showAlert(message, type) {
+      const alert = document.getElementById('alert');
+      alert.textContent = message;
+      alert.className = `alert ${type}`;
+      alert.style.display = 'block';
+      setTimeout(() => alert.style.display = 'none', 5000);
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

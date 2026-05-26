@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audit Logs</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Leave App</h1>
+      <nav>
+        <a href="/employee_dashboard.html">Dashboard</a>
+        <a href="/audit_logs.html">Audit Logs</a>
+        <a href="#" id="logoutBtn">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="top-bar">
+        <div></div>
+        <div class="user-info" id="userInfo"></div>
+      </div>
+      <div class="container">
+        <div class="card">
+          <h2>Audit Logs</h2>
+          <div style="margin-bottom: 12px;">
+            <button class="btn" id="downloadBtn">Download Excel</button>
+          </div>
+          <table class="table" id="auditTable">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>User</th>
+                <th>Role</th>
+                <th>Action</th>
+                <th>Details</th>
+                <th>IP</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function init() {
+      const user = await requireLogin('/login.html');
+      if (!['Admin', 'HR'].includes(user.role)) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      document.getElementById('userInfo').innerHTML = `Logged in as <strong>${user.name}</strong>`;
+      document.getElementById('logoutBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        api.logout();
+      });
+
+      const path = user.role === 'Admin' ? '/api/admin/audit-logs' : '/api/hr/audit-logs';
+      const { logs } = await api.jsonFetch(path);
+
+      const tbody = document.querySelector('#auditTable tbody');
+      tbody.innerHTML = '';
+      logs.forEach((log) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${new Date(log.created_at).toLocaleString()}</td>
+          <td>${log.user_name || log.employee_id || ''}</td>
+          <td>${log.role || ''}</td>
+          <td>${log.action}</td>
+          <td>${log.details || ''}</td>
+          <td>${log.ip_address || ''}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('downloadBtn').addEventListener('click', () => {
+        const csv = [];
+        csv.push(['When', 'User', 'Role', 'Action', 'Details', 'IP']);
+        logs.forEach((log) => {
+          csv.push([
+            new Date(log.created_at).toLocaleString(),
+            log.user_name || log.employee_id || '',
+            log.role || '',
+            log.action || '',
+            log.details || '',
+            log.ip_address || '',
+          ]);
+        });
+
+        const csvContent = csv.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `audit-logs-${new Date().toISOString().slice(0,10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+    }
+
+    init().catch((err) => console.error(err));
+  </script>
+</body>
+</html>

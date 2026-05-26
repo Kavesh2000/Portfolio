@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - Leave Balances</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Leave App</h1>
+      <nav>
+        <a href="/admin_dashboard.html">Dashboard</a>
+        <a href="/manage_employees.html">Manage Employees</a>
+        <a href="/leave_requests.html">Leave Requests</a>
+        <a href="/leave_balances.html">Leave Balances</a>
+        <a href="/leave_history.html">Leave History</a>
+        <a href="/invalid_leaves.html">Invalid Leaves</a>
+        <a href="#" id="logoutBtn">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="top-bar">
+        <div></div>
+        <div class="user-info" id="userInfo"></div>
+      </div>
+      <div class="container">
+        <div class="card">
+          <h2>Manage Leave Balances</h2>
+          <table class="table" id="balancesTable">
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Annual</th>
+                <th>Sick</th>
+                <th>Maternity</th>
+                <th>Paternity</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- Edit Balance Modal -->
+        <div id="editModal" class="modal" style="display: none;">
+          <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Edit Leave Balance</h2>
+            <form id="editForm">
+              <input type="hidden" name="id" />
+              <div class="form-row">
+                <label>
+                  Employee
+                  <input name="employee_name" readonly style="background: #f0f0f0;" />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Annual Leave
+                  <input name="leave_balance_annual" type="number" required />
+                </label>
+                <label>
+                  Sick Leave
+                  <input name="leave_balance_sick" type="number" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Maternity Leave
+                  <input name="leave_balance_maternity" type="number" required />
+                </label>
+                <label>
+                  Paternity Leave
+                  <input name="leave_balance_paternity" type="number" required />
+                </label>
+              </div>
+              <button class="btn" type="submit">Update</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function init() {
+      const user = await requireLogin('/login.html');
+      if (user.role !== 'Admin') {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      document.getElementById('userInfo').textContent = `Logged in as ${user.name} (${user.role})`;
+
+      document.getElementById('logoutBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        api.logout();
+      });
+
+      const tbody = document.querySelector('#balancesTable tbody');
+      const loadBalances = async () => {
+        const { employees } = await api.jsonFetch('/api/admin/employees');
+        tbody.innerHTML = '';
+
+        employees.forEach((emp) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${emp.employee_id}</td>
+            <td>${emp.name}</td>
+            <td>${emp.department || ''}</td>
+            <td>${emp.leave_balance_annual}</td>
+            <td>${emp.leave_balance_sick}</td>
+            <td>${emp.leave_balance_maternity}</td>
+            <td>${emp.leave_balance_paternity}</td>
+            <td>
+              <button class="btn secondary edit-btn" data-id="${emp.id}" data-name="${emp.name}">Edit</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Edit button listeners
+        tbody.querySelectorAll('.edit-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const name = btn.dataset.name;
+            const emp = employees.find(e => e.id == id);
+            if (emp) {
+              document.querySelector('#editForm [name="id"]').value = emp.id;
+              document.querySelector('#editForm [name="employee_name"]').value = emp.name;
+              document.querySelector('#editForm [name="leave_balance_annual"]').value = emp.leave_balance_annual;
+              document.querySelector('#editForm [name="leave_balance_sick"]').value = emp.leave_balance_sick;
+              document.querySelector('#editForm [name="leave_balance_maternity"]').value = emp.leave_balance_maternity;
+              document.querySelector('#editForm [name="leave_balance_paternity"]').value = emp.leave_balance_paternity;
+              document.getElementById('editModal').style.display = 'block';
+            }
+          });
+        });
+      };
+
+      // Modal close
+      document.querySelector('.close').addEventListener('click', () => {
+        document.getElementById('editModal').style.display = 'none';
+      });
+
+      window.addEventListener('click', (event) => {
+        const modal = document.getElementById('editModal');
+        if (event.target === modal) {
+          modal.style.display = 'none';
+        }
+      });
+
+      // Edit form submit
+      document.getElementById('editForm').addEventListener('submit', async (evt) => {
+        evt.preventDefault();
+        const form = evt.target;
+        const id = form.id.value;
+        const data = {
+          leave_balance_annual: parseInt(form.leave_balance_annual.value, 10),
+          leave_balance_sick: parseInt(form.leave_balance_sick.value, 10),
+          leave_balance_maternity: parseInt(form.leave_balance_maternity.value, 10),
+          leave_balance_paternity: parseInt(form.leave_balance_paternity.value, 10),
+        };
+        try {
+          await api.jsonFetch(`/api/admin/employees/${id}/leave-balances`, {
+            method: 'PUT',
+            body: JSON.stringify(data),
+          });
+          document.getElementById('editModal').style.display = 'none';
+          await loadBalances();
+        } catch (err) {
+          alert(err.error || err.message || JSON.stringify(err));
+          console.error(err);
+        }
+      });
+
+      await loadBalances();
+    }
+
+    init().catch((err) => console.error(err));
+  </script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leave Requests</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Leave App</h1>
+      <nav>
+        <a href="/admin_dashboard.html">Dashboard</a>
+        <a href="/manage_employees.html">Manage Employees</a>
+        <a href="/leave_requests.html">Leave Requests</a>
+        <a href="/leave_balances.html">Leave Balances</a>
+        <a href="/leave_history.html">Leave History</a>
+        <a href="/invalid_leaves.html">Invalid Leaves</a>
+        <a href="#" id="logoutBtn">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="top-bar">
+        <div></div>
+        <div class="user-info" id="userInfo"></div>
+      </div>
+      <div class="container">
+        <div class="card">
+          <table class="table" id="requestsTable">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Type</th>
+                <th>Period</th>
+                <th>Status</th>
+                <th>HR</th>
+                <th>HOD</th>
+                <th>Admin</th>
+                <th>Attachment</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Reject Modal -->
+      <div id="rejectModal" class="modal" style="display: none;">
+        <div class="modal-content">
+          <span class="close">&times;</span>
+          <h2>Reject Leave Request</h2>
+          <form id="rejectForm">
+            <label>
+              Reason for rejection
+              <textarea name="comment" required rows="4" placeholder="Please provide a reason..."></textarea>
+            </label>
+            <button class="btn" type="submit">Reject</button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    function statusBadge(status) {
+      if (!status) return '';
+      const css = `status-${String(status).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      return `<span class="status-badge ${css}">${status}</span>`;
+    }
+
+    async function init() {
+      const user = await requireLogin('/login.html');
+      if (user.role !== 'Admin') {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      document.getElementById('userInfo').textContent = `Logged in as ${user.name} (${user.role})`;
+
+      document.getElementById('logoutBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        api.logout();
+      });
+
+      const tbody = document.querySelector('#requestsTable tbody');
+
+      const load = async () => {
+        const { leaves } = await api.jsonFetch('/api/admin/leave-requests');
+        tbody.innerHTML = '';
+        leaves.forEach((leave) => {
+          const tr = document.createElement('tr');
+          const start = formatDate(leave.start_date);
+          const end = formatDate(leave.end_date);
+
+          const actionable = leave.status === 'Pending' && leave.admin_status === 'Pending';
+          const disabledAttr = actionable ? '' : 'disabled';
+
+          // Get leave type color
+          const leaveTypeColor = {
+            'Annual': 'leave-annual',
+            'Sick': 'leave-sick',
+            'Maternity': 'leave-maternity',
+            'Paternity': 'leave-paternity',
+            'Casual': 'leave-casual'
+          }[leave.leave_type] || 'leave-annual';
+
+          tr.innerHTML = `
+            <td><strong>${leave.name}</strong></td>
+            <td>${leave.department}</td>
+            <td><span class="leave-badge ${leaveTypeColor}">${leave.leave_type}</span></td>
+            <td>${start} → ${end}</td>
+            <td>${statusBadge(leave.status)}</td>
+            <td>${statusBadge(leave.hr_status)}</td>
+            <td>${statusBadge(leave.hod_status)}</td>
+            <td>${statusBadge(leave.admin_status)}</td>
+            <td>${leave.attachment ? `<a href="/uploads/${leave.attachment}" target="_blank">Download</a>` : '—'}</td>
+            <td>
+              <button class="btn" data-id="${leave.id}" data-action="approve" ${disabledAttr}>Approve</button>
+              <button class="btn secondary" data-id="${leave.id}" data-action="reject" ${disabledAttr}>Reject</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Use event delegation so buttons still work even after table re-renders
+        tbody.addEventListener('click', async (event) => {
+          const button = event.target.closest('button[data-action]');
+          if (!button) return;
+
+          const id = button.dataset.id;
+          const action = button.dataset.action;
+
+          if (action === 'reject') {
+            document.getElementById('rejectModal').style.display = 'block';
+            document.getElementById('rejectForm').dataset.id = id;
+          } else {
+            const row = button.closest('tr');
+            row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+            try {
+              await api.jsonFetch(`/api/admin/leave-requests/${id}/decision`, {
+                method: 'POST',
+                body: JSON.stringify({ action }),
+              });
+              await load();
+            } catch (err) {
+              alert(err.error || err.message || JSON.stringify(err));
+              console.error(err);
+              row.querySelectorAll('button').forEach((b) => (b.disabled = false));
+            }
+          }
+        });
+      };
+
+      // Modal close
+      document.querySelector('.close').addEventListener('click', () => {
+        document.getElementById('rejectModal').style.display = 'none';
+      });
+
+      window.addEventListener('click', (event) => {
+        const modal = document.getElementById('rejectModal');
+        if (event.target === modal) {
+          modal.style.display = 'none';
+        }
+      });
+
+      // Reject form submit
+      document.getElementById('rejectForm').addEventListener('submit', async (evt) => {
+        evt.preventDefault();
+        const form = evt.target;
+        const id = form.dataset.id;
+        const comment = form.comment.value.trim();
+        try {
+          await api.jsonFetch(`/api/admin/leave-requests/${id}/decision`, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'reject', comment }),
+          });
+          document.getElementById('rejectModal').style.display = 'none';
+          form.reset();
+          await load();
+        } catch (err) {
+          alert(err.error || err.message || JSON.stringify(err));
+          console.error(err);
+        }
+      });
+
+      await load();
+    }
+
+    init().catch((err) => console.error(err));
+  </script>
+</body>
+</html>

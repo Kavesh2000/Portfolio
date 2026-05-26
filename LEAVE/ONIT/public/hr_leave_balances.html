@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR - Leave Balances</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Leave App</h1>
+      <nav>
+        <a href="/hr_dashboard.html">Dashboard</a>
+        <a href="/hr_leave_requests.html">Leave Requests</a>
+        <a href="/hr_employees.html">Employees</a>
+        <a href="/hr_leave_balances.html">Leave Balances</a>
+        <a href="#" id="logoutBtn">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="top-bar">
+        <div></div>
+        <div class="user-info" id="userInfo"></div>
+      </div>
+      <div class="container">
+        <div class="card">
+          <h2>Employee Leave Balances</h2>
+          <table class="table" id="balancesTable">
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Annual</th>
+                <th>Sick</th>
+                <th>Maternity</th>
+                <th>Paternity</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function init() {
+      const user = await requireLogin('/login.html');
+      if (user.role !== 'HR') {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      document.getElementById('userInfo').textContent = `Logged in as ${user.name} (${user.role})`;
+
+      document.getElementById('logoutBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        api.logout();
+      });
+
+      const tbody = document.querySelector('#balancesTable tbody');
+      const { employees } = await api.jsonFetch('/api/hr/employees');
+      tbody.innerHTML = '';
+
+      employees.forEach((emp) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${emp.employee_id}</td>
+          <td>${emp.name}</td>
+          <td>${emp.department || ''}</td>
+          <td>${emp.leave_balance_annual}</td>
+          <td>${emp.leave_balance_sick}</td>
+          <td>${emp.leave_balance_maternity}</td>
+          <td>${emp.leave_balance_paternity}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    init().catch((err) => console.error(err));
+  </script>
+</body>
+</html>

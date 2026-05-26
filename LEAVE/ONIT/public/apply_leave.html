@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apply for Leave</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Leave App</h1>
+      <nav>
+        <a href="/employee_dashboard.html">Dashboard</a>
+        <a href="/apply_leave.html">Apply for Leave</a>
+        <a href="/leave_history.html">Leave History</a>
+        <a href="#" id="logoutBtn">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="top-bar">
+        <div></div>
+        <div class="user-info" id="userInfo"></div>
+      </div>
+      <div class="container">
+        <div class="card">
+          <form id="applyForm">
+            <div class="form-row">
+              <label>
+                Leave type
+                <select name="leave_type" id="leaveTypeSelect" required>
+                  <!-- Options will be populated dynamically -->
+                </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                Start date
+                <input type="date" name="start_date" id="startDate" required />
+              </label>
+              <label>
+                End date
+                <input type="date" name="end_date" id="endDate" required />
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                <input type="checkbox" name="is_half_day" id="isHalfDay" /> Half day (0.5 days)
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                Total leave days
+                <input type="number" name="total_days" id="totalDays" readonly />
+              </label>
+              <label>
+                Return to work on
+                <input type="date" name="return_date" id="returnDate" />
+              </label>
+            </div>
+            <div id="debugInfo" style="margin-bottom: 12px; color: #333; font-size: .9rem;"></div>
+            <div class="form-row" id="attachmentRow" style="display: none;">
+              <label>
+                Attachment (Doctor's letter for sick leave)
+                <input type="file" name="attachment" id="attachment" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label style="flex: 1 1 100%;">
+                Email of person taking over duties (required)
+                <input type="email" name="takeover_email" id="takeoverEmail" required placeholder="e.g. colleague@company.com" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label style="flex: 1 1 100%;">
+                Reason (optional)
+                <textarea name="reason" rows="4"></textarea>
+              </label>
+            </div>
+            <button class="btn">Submit Request</button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function init() {
+      const user = await requireLogin('/login.html');
+      if (!['Employee', 'HR', 'HOD', 'Admin'].includes(user.role)) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      // Set dashboard link based on role
+      let dashboardUrl = '/employee_dashboard.html';
+      if (user.role === 'HR') dashboardUrl = '/hr_dashboard.html';
+      else if (user.role === 'HOD') dashboardUrl = '/hod_dashboard.html';
+      else if (user.role === 'Admin') dashboardUrl = '/admin_dashboard.html';
+
+      document.querySelector('nav a:first-child').href = dashboardUrl;
+
+      document.getElementById('userInfo').innerHTML = `Logged in as <strong>${user.name}</strong>`;
+
+      document.getElementById('logoutBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        api.logout();
+      });
+
+      // Populate leave type options based on gender
+      const leaveTypeSelect = document.getElementById('leaveTypeSelect');
+      const commonOptions = ['Annual', 'Sick'];
+      let genderSpecific = [];
+
+      if (user.gender === 'Male') {
+        genderSpecific = ['Paternity'];
+      } else if (user.gender === 'Female') {
+        genderSpecific = ['Maternity'];
+      } else {
+        genderSpecific = ['Maternity', 'Paternity']; // For other genders or unknown
+      }
+
+      const allOptions = [...commonOptions, ...genderSpecific];
+      allOptions.forEach(type => {
+        const option = document.createElement('option');
+        option.value = type;
+        option.textContent = type;
+        leaveTypeSelect.appendChild(option);
+      });
+
+      // Calculation functions
+      function getWeekdaysBetween(start, end) {
+        let count = 0;
+        const current = new Date(start);
+        while (current <= end) {
+          const day = current.getDay();
+          if (day !== 0 && day !== 6) { // Monday to Friday
+            count++;
+          }
+          current.setDate(current.getDate() + 1);
+        }
+        return count;
+      }
+
+      function getNextWorkingDay(date) {
+        const d = new Date(date);
+        d.setDate(d.getDate() + 1); // Next day
+        while (d.getDay() === 0 || d.getDay() === 6) { // Skip weekends
+          d.setDate(d.getDate() + 1);
+        }
+        return d;
+      }
+
+      // Elements
+      const startDateEl = document.getElementById('startDate');
+      const endDateEl = document.getElementById('endDate');
+      const isHalfDayEl = document.getElementById('isHalfDay');
+      const totalDaysEl = document.getElementById('totalDays');
+      const returnDateEl = document.getElementById('returnDate');
+      const attachmentRow = document.getElementById('attachmentRow');
+
+      function updateCalculations() {
+        const startVal = startDateEl.value;
+        const endVal = endDateEl.value;
+        const isHalfDay = isHalfDayEl.checked;
+        if (startVal && endVal) {
+          const start = new Date(startVal);
+          const end = new Date(endVal);
+          if (start <= end) {
+            let totalDays = getWeekdaysBetween(start, end);
+            if (isHalfDay) {
+              totalDays = 0.5;
+            }
+            totalDaysEl.value = totalDays;
+            const returnDate = getNextWorkingDay(end);
+            returnDateEl.value = returnDate.toISOString().split('T')[0];            debugInfo.innerText = `Start=${startVal}, End=${endVal}, HalfDay=${isHalfDay}, Total=${totalDays}`;          } else {
+            totalDaysEl.value = '';
+            returnDateEl.value = '';
+          }
+        } else {
+          totalDaysEl.value = '';
+          returnDateEl.value = '';
+        }
+      }
+
+      const debugInfo = document.getElementById('debugInfo');
+
+      function updateAttachmentVisibility() {
+        const leaveType = leaveTypeSelect.value;
+        if (leaveType === 'Sick') {
+          attachmentRow.style.display = 'block';
+          document.getElementById('attachment').required = true;
+        } else {
+          attachmentRow.style.display = 'none';
+          document.getElementById('attachment').value = '';
+          document.getElementById('attachment').required = false;
+        }
+        debugInfo.innerText = `LeaveType=${leaveType} | AttachmentVisible=${leaveType==='Sick'}`;
+      }
+
+      startDateEl.addEventListener('change', updateCalculations);
+      endDateEl.addEventListener('change', updateCalculations);
+      isHalfDayEl.addEventListener('change', updateCalculations);
+      leaveTypeSelect.addEventListener('change', updateAttachmentVisibility);
+
+      // Initialize calculated values immediately (if dates already present)
+      updateCalculations();
+      updateAttachmentVisibility();
+
+      const form = document.getElementById('applyForm');
+      form.addEventListener('submit', async (evt) => {
+        evt.preventDefault();
+        const formData = new FormData(form);
+        formData.set('is_half_day', isHalfDayEl.checked ? '1' : '0');
+
+        await api.formFetch('/api/employee/leave-requests', {
+          method: 'POST',
+          body: formData,
+        });
+
+        alert('Leave request submitted');
+        form.reset();
+        updateCalculations();
+        updateAttachmentVisibility();
+      });
+    }
+
+    init().catch((err) => console.error(err));
+  </script>
+</body>
+</html>

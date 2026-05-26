@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invalid Leave Requests</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <style>
+    .invalid-leave-row {
+      background-color: #fff3cd;
+      border-left: 4px solid #ff6b6b;
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+
+    .alert-warning {
+      background-color: #fff3cd;
+      border: 1px solid #ffc107;
+      color: #856404;
+    }
+
+    .alert-success {
+      background-color: #d4edda;
+      border: 1px solid #28a745;
+      color: #155724;
+    }
+
+    .alert-danger {
+      background-color: #f8d7da;
+      border: 1px solid #f5c6cb;
+      color: #721c24;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      margin: 2px;
+    }
+
+    .badge-danger {
+      background-color: #ff6b6b;
+      color: white;
+    }
+
+    .badge-info {
+      background-color: #4dabf7;
+      color: white;
+    }
+
+    .batch-actions {
+      margin-bottom: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .batch-actions button {
+      padding: 10px 20px;
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+
+    .summary-card {
+      background-color: #f8f9fa;
+      padding: 16px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      border-left: 4px solid #ff6b6b;
+    }
+
+    .summary-card h3 {
+      margin: 0 0 8px 0;
+      color: #ff6b6b;
+    }
+
+    .summary-card p {
+      margin: 4px 0;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Leave App</h1>
+      <nav>
+        <a href="/admin_dashboard.html">Dashboard</a>
+        <a href="/manage_employees.html">Manage Employees</a>
+        <a href="/leave_requests.html">Leave Requests</a>
+        <a href="/leave_balances.html">Leave Balances</a>
+        <a href="/leave_history.html">Leave History</a>
+        <a href="/invalid_leaves.html">Invalid Leaves</a>
+        <a href="#" id="logoutBtn">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="top-bar">
+        <div></div>
+        <div class="user-info" id="userInfo"></div>
+      </div>
+      <div class="container">
+        <div class="card">
+          <h2>Invalid Leave Requests</h2>
+          <p style="color: #666; font-size: 14px;">
+            These are leave requests that violate gender policies:
+            <strong>Maternity leave for males</strong> or <strong>Paternity leave for females</strong>
+          </p>
+
+          <div id="alerts"></div>
+
+          <div class="summary-card" id="summaryCard" style="display: none;">
+            <h3>⚠️ Invalid Leaves Found</h3>
+            <p><strong>Total invalid leaves:</strong> <span id="invalidCount">0</span></p>
+            <p style="color: #666; font-size: 12px; margin-top: 12px;">
+              Click "Delete All Invalid Leaves" to remove these records from the system.
+            </p>
+          </div>
+
+          <div id="noDataMessage" class="no-data" style="display: none;">
+            ✓ No invalid leave requests found. All leave data is valid!
+          </div>
+
+          <div class="batch-actions" id="batchActions" style="display: none;">
+            <button class="btn danger" id="deleteAllBtn">Delete All Invalid Leaves</button>
+            <button class="btn secondary" id="refreshBtn">Refresh</button>
+          </div>
+
+          <table class="table" id="invalidLeavesTable" style="display: none;">
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Gender</th>
+                <th>Leave Type</th>
+                <th>Period</th>
+                <th>Status</th>
+                <th>Issue</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    async function init() {
+      const user = await requireLogin('/login.html');
+      if (user.role !== 'Admin') {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      document.getElementById('userInfo').textContent = `Logged in as ${user.name} (${user.role})`;
+
+      document.getElementById('logoutBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        api.logout();
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', loadInvalidLeaves);
+      document.getElementById('deleteAllBtn').addEventListener('click', deleteAllInvalidLeaves);
+
+      await loadInvalidLeaves();
+    }
+
+    async function loadInvalidLeaves() {
+      try {
+        const alerts = document.getElementById('alerts');
+        alerts.innerHTML = '';
+
+        const response = await api.jsonFetch('/api/admin/invalid-leaves');
+        const invalidLeaves = response.invalidLeaves || [];
+        const table = document.getElementById('invalidLeavesTable');
+        const tbody = table.querySelector('tbody');
+        const noDataMsg = document.getElementById('noDataMessage');
+        const batchActions = document.getElementById('batchActions');
+        const summaryCard = document.getElementById('summaryCard');
+
+        tbody.innerHTML = '';
+
+        if (!invalidLeaves || invalidLeaves.length === 0) {
+          table.style.display = 'none';
+          noDataMsg.style.display = 'block';
+          batchActions.style.display = 'none';
+          summaryCard.style.display = 'none';
+          return;
+        }
+
+        // Show summary
+        document.getElementById('invalidCount').textContent = invalidLeaves.length;
+        summaryCard.style.display = 'block';
+        table.style.display = 'table';
+        batchActions.style.display = 'flex';
+        noDataMsg.style.display = 'none';
+
+        invalidLeaves.forEach((leave) => {
+          const tr = document.createElement('tr');
+          tr.className = 'invalid-leave-row';
+
+          const issue = leave.leave_type === 'Maternity' && leave.gender === 'Male'
+            ? 'Male cannot take Maternity leave'
+            : 'Female cannot take Paternity leave';
+
+          tr.innerHTML = `
+            <td>${leave.employee_id}</td>
+            <td>${leave.name}</td>
+            <td>
+              <span class="badge badge-info">${leave.gender}</span>
+            </td>
+            <td>
+              <span class="badge badge-danger">${leave.leave_type}</span>
+            </td>
+            <td>${formatDate(leave.start_date)} → ${formatDate(leave.end_date)}</td>
+            <td>${leave.status}</td>
+            <td>
+              <span style="color: #ff6b6b; font-weight: bold;">❌ ${issue}</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        showAlert(
+          `Found ${invalidLeaves.length} invalid leave request${invalidLeaves.length !== 1 ? 's' : ''}`,
+          'warning'
+        );
+      } catch (err) {
+        console.error('Error loading invalid leaves:', err);
+        showAlert(`Error loading invalid leaves: ${err.error || err.message}`, 'danger');
+      }
+    }
+
+    async function deleteAllInvalidLeaves() {
+      const confirmed = confirm(
+        'Are you sure you want to delete ALL invalid leave requests? This action cannot be undone.'
+      );
+      if (!confirmed) return;
+
+      try {
+        const btn = document.getElementById('deleteAllBtn');
+        btn.disabled = true;
+        btn.textContent = 'Deleting...';
+
+        const response = await api.jsonFetch('/api/admin/invalid-leaves', {
+          method: 'DELETE',
+        });
+
+        showAlert(
+          `✓ Successfully deleted ${response.deleted} invalid leave request${response.deleted !== 1 ? 's' : ''}!`,
+          'success'
+        );
+
+        // Reload the list
+        setTimeout(() => {
+          loadInvalidLeaves();
+        }, 1000);
+      } catch (err) {
+        console.error('Error deleting invalid leaves:', err);
+        showAlert(`Error deleting invalid leaves: ${err.error || err.message}`, 'danger');
+        const btn = document.getElementById('deleteAllBtn');
+        btn.disabled = false;
+        btn.textContent = 'Delete All Invalid Leaves';
+      }
+    }
+
+    function showAlert(message, type) {
+      const alerts = document.getElementById('alerts');
+      const alertDiv = document.createElement('div');
+      alertDiv.className = `alert alert-${type}`;
+      alertDiv.textContent = message;
+      alerts.appendChild(alertDiv);
+
+      // Auto-remove success alerts after 5 seconds
+      if (type === 'success') {
+        setTimeout(() => {
+          alertDiv.remove();
+        }, 5000);
+      }
+    }
+
+    init().catch((err) => console.error(err));
+  </script>
+</body>
+</html>
